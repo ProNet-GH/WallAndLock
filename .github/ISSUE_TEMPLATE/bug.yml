@@ -1,0 +1,45 @@
+name: Something does not work
+description: Report a problem with WallAndLock
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Please leave out private information. Logs and screenshots can show your file names, folder names and pictures.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WallAndLock version
+      description: In the title of the window, for example 2.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options: [Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: input
+    id: screens
+    attributes:
+      label: Screens
+      description: How many, and which one is the main screen? For example "laptop plus one monitor, the monitor is main"
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where are your pictures and videos?
+      options: [On this PC, OneDrive, Both]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (if you want)
+      description: Click "Open log" in WallAndLock. Remove private names first.
+      render: text

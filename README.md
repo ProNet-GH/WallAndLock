@@ -1,0 +1,259 @@
+<h1 align="center">WallAndLock</h1>
+
+<p align="center"><b>Changing pictures and videos for your Windows lock screen and desktop, on every screen.</b></p>
+
+<p align="center">
+  <a href="https://github.com/ProNet-GH/WallAndLock/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ProNet-GH/WallAndLock"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
+  <img alt="Platform: Windows 10 and 11" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4">
+</p>
+
+<p align="center">
+  <img src="docs/images/before-after.svg" width="900" alt="Illustration of a locked PC with three screens. Windows alone: one picture on the main screen, the other two are black. With WallAndLock: a picture or video on all three.">
+</p>
+<p align="center"><sub>Illustration, not a photo.</sub></p>
+
+<p align="center">
+  <a href="https://github.com/ProNet-GH/WallAndLock/releases/latest/download/WallAndLockSetup.exe"><b>Download WallAndLockSetup.exe</b></a>
+  &nbsp;·&nbsp; free and open source &nbsp;·&nbsp; no account, no ads, no tracking
+</p>
+
+## Why WallAndLock?
+
+Lock a PC with two or three screens and Windows shows its lock screen on the main one. The others stay black.
+WallAndLock puts your own pictures and videos on **all** of them, locked or not, and lets you set each screen separately.
+
+| | Windows 10 / 11 by itself | With WallAndLock |
+|---|---|---|
+| Lock screen picture that changes | Yes, slideshow on the main screen | Yes, on every screen |
+| Pictures on the **other screens** while locked | Not built in, they stay black | Yes |
+| A different lock screen picture per screen | Not built in | Yes |
+| **Videos** on the lock screen | Not built in | Yes, with sound level |
+| Hide the clock and date on the lock screen | Not built in | Yes, until you press a key or click |
+| Different desktop pictures per screen | Yes | Yes |
+| A different set of **folders** per screen | Not built in | Yes |
+| Only pictures that fit the shape of the screen | Not built in | Yes, per screen |
+| Free pictures from NASA, Wikimedia Commons and The Met | Not built in | Yes, if you turn it on |
+| OneDrive pictures go back to "online-only" after use | Not built in | Yes |
+| Puts your pictures back when another program changes them | Not built in | Yes |
+
+## Features
+
+**Pictures**
+- A new picture every few minutes, and each time you unlock if you like
+- Own folders for each screen, for the desktop and for the lock screen, with or without subfolders
+- Or one fixed picture, or the same picture on all screens
+- Shape filter per screen (16:9, 21:9, 9:16 …), so wide pictures go to wide screens
+- Fill the screen, or show the whole picture with black bars
+- "Never show this again" for pictures and videos you do not like
+
+**Online pictures, if you want them** (off until you add a source)
+- [NASA's library](https://images.nasa.gov): space and Earth (now and then a science chart slips in; hide it with one click)
+- [Wikimedia Commons](https://commons.wikimedia.org): its best photos, only with a free license
+- [The Met museum](https://www.metmuseum.org): paintings that belong to everybody. Nudes are filtered out as well as possible
+- Your own link: a picture, or an RSS feed with pictures
+- Every downloaded picture is checked and saved as a new JPG. Nothing is downloaded on a metered connection
+
+**Icon by the clock**
+- Next picture, pause, and a 5-second preview of the lock screen without locking the PC
+- See who made an online picture, open its web page, or never show it again
+
+**Videos on the lock screen**
+- Pictures and videos from the same folders; you choose how often a video plays (0 to 100 %)
+- Sound level in the settings, and a small sound slider on the lock screen itself
+- A few videos are kept ready, so the next one starts at once
+- Pauses on battery, so a laptop lasts longer
+- Plays with [VLC](https://www.videolan.org/) when it is installed, otherwise with Windows' own player
+
+**Made for OneDrive, works with any folder**
+- Only the picture or video that is shown next gets downloaded
+- Files that were online-only go back to online-only, so your disk does not fill up
+
+## The settings window
+
+<p align="center"><img src="docs/images/settings-window.png" width="900" alt="The WallAndLock window: how often pictures change, video settings, and one row per screen with its desktop and lock screen choice"></p>
+
+| Setting | What it does |
+|---|---|
+| Change pictures every … minutes | How long a picture stays |
+| Also change when I unlock | A new picture each time you come back |
+| Keep my pictures | Checks every 10 seconds and undoes changes by other programs |
+| Hide the clock on the main screen | Covers Windows' clock and date. A key or a click shows the PIN box; needed for videos on the main screen |
+| Pause videos on battery | Shows pictures instead of videos while the PC is not plugged in |
+| Icon by the clock | The small WallAndLock icon next to Windows' clock |
+| Videos … % of the time | How often a video plays when a folder holds both. 0 = pictures only, 100 = videos only |
+| Largest video | Bigger videos are skipped, because each one is copied to the PC first |
+| Keep ready | How many videos are prepared for each screen |
+| The table | One row per screen: what its desktop and its lock screen show, and from which folders or online sources |
+
+<details>
+<summary><b>Adding online pictures</b></summary>
+
+Click the folder button of a screen, then **Add online pictures…**, and pick a source and a topic. WallAndLock tries it first and only adds it when it works.
+
+<p align="center"><img src="docs/images/online-window.png" width="566" alt="The Add online pictures window with a source and a topic to choose"></p>
+
+</details>
+
+## Install
+
+### Setup (the easiest)
+
+1. Download **WallAndLockSetup.exe** from the [latest release](https://github.com/ProNet-GH/WallAndLock/releases/latest).
+2. Open it. Windows may say *"Windows protected your PC"*, because this free program has no paid signature. You can
+   compare the file with the SHA-256 code on the release page first, then choose **More info → Run anyway**.
+3. Follow the steps. Setup shows which picture and video types work, and offers free open-source add-ons for the rest.
+4. Choose folders for each screen and click **Save & Apply**. Press <kbd>Windows</kbd> + <kbd>L</kbd> to see it.
+
+To update, open a newer setup; your settings are kept. The same file can also repair or remove WallAndLock.
+
+### PowerShell
+
+Downloads the newest setup, checks that the file is complete and unchanged, and opens it:
+
+```powershell
+$a = (Invoke-RestMethod https://api.github.com/repos/ProNet-GH/WallAndLock/releases/latest).assets | Where-Object name -eq 'WallAndLockSetup.exe'
+$f = "$env:TEMP\WallAndLockSetup.exe"
+Invoke-WebRequest $a.browser_download_url -OutFile $f -UseBasicParsing
+if ("sha256:$((Get-FileHash $f).Hash)" -eq $a.digest) { Start-Process $f } else { 'The file is not complete. Please try again.' }
+```
+
+### Without questions
+
+For IT people and scripts, in a terminal opened as administrator. Installs or updates without a window or add-ons; exit code 0 means it worked:
+
+```powershell
+Start-Process .\WallAndLockSetup.exe -ArgumentList /quiet -Wait
+```
+
+### From source
+
+Windows already has the compiler that is needed, and nothing is downloaded:
+
+```bat
+git clone https://github.com/ProNet-GH/WallAndLock.git
+cd WallAndLock
+build.bat
+```
+
+The result is `dist\WallAndLockSetup.exe`.
+
+## Requirements
+
+- Windows 11 or Windows 10 (version 1903 or newer), 64-bit. Nothing else has to be installed.
+- Optional, offered by Setup: **VLC** for all video types, **WIC for HEIC** for iPhone photos.
+
+| Type | Works with |
+|---|---|
+| .jpg .png .bmp | Windows alone |
+| .mp4 .wmv and other common videos | Windows alone, as far as Windows can play them |
+| All video types, also iPhone .mov | VLC |
+| .heic .heif | WIC for HEIC |
+| .webp .avif | If a WIC add-on for them is installed |
+
+**Tested on** Windows 11 (24H2), 64-bit, on a laptop with more than one screen. Other set-ups should work but were not
+tried; please [report a problem](https://github.com/ProNet-GH/WallAndLock/issues) if yours does not.
+
+<details>
+<summary><b>Known limits</b></summary>
+
+- Meant for **one Windows account per PC**. The settings are shared by all accounts on the PC.
+- It shows on the PC's own screens, not in a Remote Desktop session.
+- Screens may stay on longer while the PC is locked: your normal screen-off time is used instead of Windows' one minute.
+  Windows' time is put back when you turn the option off or remove the program.
+- If your company manages the lock screen, its rules win.
+- The program is in English.
+
+</details>
+
+## Privacy
+
+- **No account, no statistics, no update check.** As long as you only use your own folders, WallAndLock makes no internet
+  connection itself. OneDrive downloads your files as it always does.
+- **Online pictures are off until you add a source.** WallAndLock then asks that website for pictures. The website sees
+  your internet address and the topic or link you chose, like when you open it in a browser, and the name and version of
+  this program. Nothing about you, your PC or your files is sent.
+- Setup goes online only for add-ons you tick, through Windows' own *winget*.
+- Your settings and logs stay on your PC. The logs hold file names, so look through a log before you share it.
+- While the clock is hidden, WallAndLock notices *that* a key was pressed, never *which* one. Your PIN or password goes
+  straight to Windows.
+
+More in [SECURITY.md](SECURITY.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Settings window] -->|settings.json| B[Background process]
+    B -->|every few minutes| C[Desktop of each screen]
+    B --> D[Windows' lock screen]
+    O[Online sources, if added] -.-> B
+    B -->|copies the next pictures and videos| E[(Work folder)]
+    F[You lock the PC] -->|scheduled task| G[Lock screen viewer]
+    E --> G
+    G --> H[Every screen while locked]
+```
+
+Windows has no setting for pictures on the other screens, so the viewer opens its own window on each screen above the
+lock screen. It never takes the keyboard and closes the moment you unlock. The lock itself is not touched: Windows
+still asks for your PIN or password.
+
+<details>
+<summary><b>Where everything is on your PC</b></summary>
+
+| What | Where |
+|---|---|
+| Program and settings | `C:\Program Files\WallAndLock` |
+| Logs, lists, prepared pictures and videos | `%LOCALAPPDATA%\WallAndLock` |
+| Scheduled tasks | `WallAndLock` (background process, as you) and `WallAndLockViewer` (starts the viewer when the PC locks) |
+| Uninstall | Settings → Apps → Installed apps, or the shortcut in the program folder |
+
+</details>
+
+## Project layout
+
+| Path | What is in it |
+|---|---|
+| [`src/WallAndLock`](src/WallAndLock) | The program |
+| [`src/Setup`](src/Setup) | The installer |
+| [`src/Shared`](src/Shared) | Used by both: version number, replacing the old "Wallflow" |
+| [`docs/images`](docs/images) | Pictures for this page |
+| [`build.bat`](build.bat) | Builds everything |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | What each source file does, how to report bugs and send changes |
+| [`SECURITY.md`](SECURITY.md) | What the program may do on your PC, and how to report a security problem |
+
+## Questions
+
+**Can Windows 11 play a video on the lock screen?** Not by itself. WallAndLock does it by showing the video in its own
+window above the lock screen.
+
+**Why is my second monitor black when the PC is locked?** Windows shows its lock screen on the main screen only.
+Choose *Rotate*, *Fixed picture* or *Same as main screen* for that screen and click Save & Apply.
+
+**Is my PC still locked?** Yes. Press a key or click, and Windows asks for your PIN or password as always.
+
+**Why does it ask for administrator permission?** Once for the installation, and once when you turn pictures on other
+screens or the hidden clock on or off, because that needs a scheduled task.
+
+**A video is skipped. Why?** It is larger than *Largest video*, or the player cannot play it. With VLC, nearly all play.
+
+**Who owns the online pictures?** Their makers, or nobody. NASA's own pictures are not copyrighted, The Met's are in the
+public domain, and those from Wikimedia Commons have a free license that asks to name the maker. The icon by the clock
+shows maker and license under *Pictures now*. That covers your own screens; check the license before you share a picture.
+With your own link, please only use pictures you are allowed to use.
+
+**Can an online picture be bad for my PC?** The program only accepts real .jpg and .png pictures, over a secure
+connection, and never keeps the downloaded file: it saves a new picture made from it. No program can promise zero risk.
+
+**Why is there no Unsplash, Pexels, Reddit or Bing?** Unsplash and Pexels do not allow wallpaper programs, and with the
+others it is not clear that the pictures may be used.
+
+**How do I remove it?** Settings → Apps → Installed apps → WallAndLock. Your own pictures and videos are not touched.
+
+## License
+
+[GPL-3.0](LICENSE). You may use, change and share it; shared changes must stay open source too.
+VLC (VideoLAN) and WIC for HEIC are separate programs with their own licenses and are not part of this download.
+Windows and OneDrive are trademarks of Microsoft. This project is not connected to
+Microsoft, VideoLAN, NASA, the Wikimedia Foundation or The Metropolitan Museum of Art.

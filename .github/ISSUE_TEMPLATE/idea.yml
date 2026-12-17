@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest something new or better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like WallAndLock to do?
+      description: And what would it help you with?
+    validations:
+      required: true
