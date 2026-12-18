@@ -89,6 +89,26 @@ static class Tray
         m.Items.Add(new ToolStripSeparator());
         ToolStripMenuItem open = Add(m.Items, "Open WallAndLock", delegate { Open(""); });
         open.Font = new Font(open.Font, FontStyle.Bold);
+        m.Items.Add(new ToolStripSeparator());
+        Add(m.Items, "Hide this icon", delegate
+        {
+            if (!Sure("The icon goes away, but pictures keep changing.\n\nTo get it back, open WallAndLock and tick \"Icon by the clock\".\n\nHide the icon?")) return;
+            Config all = Config.LoadAll(Program.Cfg);   // everything as saved, only the icon setting changes
+            all.tray = false;
+            all.Save(Program.Cfg);
+            if (icon != null) icon.Visible = false;
+        });
+        Add(m.Items, "Close WallAndLock", delegate
+        {
+            if (!Sure("Pictures stop changing until you sign in to Windows again (or click Save & Apply in WallAndLock).\n\nClose WallAndLock?")) return;
+            if (icon != null) icon.Visible = false;
+            Application.Exit();   // ends the background part normally, so its task does not start it again until the next sign-in
+        });
+    }
+
+    static bool Sure(string question)
+    {
+        return MessageBox.Show(question, "WallAndLock", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
     }
 
     static string Short(string s)

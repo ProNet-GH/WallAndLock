@@ -2,6 +2,11 @@
 
 Newest first. Versions are numbered major.minor.patch: big changes, new features, fixes.
 
+## 2.5.0 – 2026-12-18
+
+### Added
+- The icon's menu has **Hide this icon** and **Close WallAndLock**. Both ask first. Closing stops the picture changes until you sign in again or click Save & Apply
+
 ## 2.4.0 – 2026-12-18
 
 First public version. The program was called *Wallflow* before; Setup replaces it and keeps the settings.
