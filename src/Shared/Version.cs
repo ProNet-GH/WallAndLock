@@ -6,5 +6,5 @@ using System.Reflection;
 [assembly: AssemblyCompany("ProNet")]
 [assembly: AssemblyProduct("WallAndLock")]
 [assembly: AssemblyCopyright("Copyright © 2026 ProNet")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
+[assembly: AssemblyFileVersion("2.2.1.0")]

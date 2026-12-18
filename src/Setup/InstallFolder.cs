@@ -42,14 +42,13 @@ static class InstallFolder
 
         if (current != null && !Same(dir, current) && (Under(dir, current) || Under(current, dir)))
         { why = "Choose a folder outside the one WallAndLock is in now (" + current + ")."; return null; }
+        // Only Program Files' own WallAndLock folder is trusted as it is. Any other install folder must be new (Setup makes it,
+        // already locked) or the one WallAndLock is in now: a folder that is already there may hold files someone put in.
+        if (IsDefault(dir)) return dir;
         if (Directory.Exists(dir) && !Same(dir, current))
-            foreach (string f in Directory.GetFileSystemEntries(dir))
-                if (!Ours(Path.GetFileName(f)))
-                { why = dir + " already holds other files. Choose another folder, or empty that one first."; return null; }
-
-        if (InProgramFiles(dir)) return dir;
-        // Every folder above that already exists must be safe; folders Setup makes are locked when they are made.
-        for (string p = Path.GetDirectoryName(dir); p != null; p = Path.GetDirectoryName(p))
+        { why = dir + " is already there. Choose a folder that does not exist yet: Setup makes it and protects it."; return null; }
+        // That folder (when it is the current one) and every folder above that exists must be safe.
+        for (string p = dir; p != null; p = Path.GetDirectoryName(p))
         {
             if (!Directory.Exists(p)) continue;
             if (!Safe(p))
@@ -62,20 +61,29 @@ static class InstallFolder
         return dir;
     }
 
-    // Makes the folder (and any missing folder above it) and locks each new one, and the install folder, like Program Files.
-    public static void Prepare(string dir)
+    // Makes the folder (and any missing folder above it), each one locked like Program Files from the moment it exists.
+    // Checked again first, right before the program is copied in.
+    public static void Prepare(string dir, string current)
     {
-        if (InProgramFiles(dir)) { Directory.CreateDirectory(dir); return; }
+        if (IsDefault(dir)) { Directory.CreateDirectory(dir); return; }
+        string why;
+        if (Check(dir, current, out why) == null) throw new InvalidOperationException(why);
         var missing = new List<string>();
         for (string p = dir; p != null && !Directory.Exists(p); p = Path.GetDirectoryName(p)) missing.Add(p);
         missing.Reverse();
-        foreach (string p in missing) { Directory.CreateDirectory(p); Lock(p); }
-        Lock(dir);
+        foreach (string p in missing)
+        {
+            if (Directory.Exists(p)) throw new InvalidOperationException(p + " was made by another program meanwhile. Run Setup again.");
+            Directory.CreateDirectory(p, Locked());
+            // If another program made it a moment earlier, it is not owned by the administrators (or is a link): stop.
+            if (!Safe(p)) throw new InvalidOperationException(p + " was made by another program meanwhile. Run Setup again.");
+        }
+        if (missing.Count == 0) Directory.SetAccessControl(dir, Locked());   // the current install folder: locked again
     }
 
     // Owner: administrators. Administrators and the system may do everything, everybody else may only read and start
     // programs. Nothing is taken over from the folder above.
-    static void Lock(string dir)
+    static DirectorySecurity Locked()
     {
         var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
         var sec = new DirectorySecurity();
@@ -85,7 +93,7 @@ static class InstallFolder
         sec.AddAccessRule(new FileSystemAccessRule(admins, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
         sec.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
         sec.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.ReadAndExecute, all, PropagationFlags.None, AccessControlType.Allow));
-        Directory.SetAccessControl(dir, sec);
+        return sec;
     }
 
     // True when only administrators, the system and Windows' installer may rename, delete or change this folder, or
@@ -94,6 +102,8 @@ static class InstallFolder
     {
         try
         {
+            // A link to somewhere else (junction) is never trusted.
+            if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) return false;
             DirectorySecurity sec = Directory.GetAccessControl(dir, AccessControlSections.Access | AccessControlSections.Owner);
             if (!Trusted(sec.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier)) return false;
             FileSystemRights bad = FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership | FileSystemRights.DeleteSubdirectoriesAndFiles;
@@ -118,18 +128,10 @@ static class InstallFolder
                v == "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";              // Windows' installer
     }
 
-    // Files WallAndLock itself puts in its folder.
-    static bool Ours(string name)
+    // Program Files' own WallAndLock folder: Windows protects it already.
+    static bool IsDefault(string dir)
     {
-        string n = name.ToLowerInvariant();
-        return n.StartsWith("wallandlock.exe") || n == "settings.json" || n.EndsWith(".log") || n.EndsWith(".txt") ||
-               n == "task.xml" || n == "uninstall wallandlock.lnk" || n == "lockview.img";
-    }
-
-    static bool InProgramFiles(string dir)
-    {
-        return Under(dir, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)) ||
-               Under(dir, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86));
+        return Same(dir, Default) || Same(dir, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Name));
     }
 
     public static bool Under(string dir, string root)

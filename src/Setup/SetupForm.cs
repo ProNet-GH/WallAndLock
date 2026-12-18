@@ -478,7 +478,7 @@ class SetupForm : Form
 
         Step(1, "Copying files to " + InstallDir + "…");
         // Made and locked before the program goes in, so nothing can be swapped in between.
-        InstallFolder.Prepare(InstallDir);
+        InstallFolder.Prepare(InstallDir, currentDir);
         byte[] exe;
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("WallAndLock.exe"))
         {
