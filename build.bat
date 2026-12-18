@@ -28,8 +28,9 @@ if not exist "%OUTDIR%" mkdir "%OUTDIR%"
 if errorlevel 1 (echo BUILD FAILED: WallAndLock.exe& exit /b 1)
 echo Built WallAndLock.exe
 
-rem Rollback: the setup of an older version is kept in Previous\ before it is replaced.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$o='%OUTDIR%\WallAndLockSetup.exe'; if(Test-Path $o){$ov=(Get-Item $o).VersionInfo.FileVersion; $nv=(Get-Item '%TMPOUT%\WallAndLock.exe').VersionInfo.FileVersion; if($ov -ne $nv){$v=($ov -split '\.')[0..2] -join '.'; $d='%OUTDIR%\Previous'; New-Item -ItemType Directory -Force $d | Out-Null; $t=Join-Path $d ('WallAndLockSetup-'+$v+'.exe'); if(-not(Test-Path $t)){Copy-Item $o $t; 'Kept the previous setup '+$v+' in Previous'}}}"
+rem Rollback: the setup of the version before is kept in Previous\ before it is replaced. Only that one is kept;
+rem older versions are on GitHub Releases.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$o='%OUTDIR%\WallAndLockSetup.exe'; if(Test-Path $o){$ov=(Get-Item $o).VersionInfo.FileVersion; $nv=(Get-Item '%TMPOUT%\WallAndLock.exe').VersionInfo.FileVersion; if($ov -ne $nv){$v=($ov -split '\.')[0..2] -join '.'; $d='%OUTDIR%\Previous'; New-Item -ItemType Directory -Force $d | Out-Null; $t=Join-Path $d ('WallAndLockSetup-'+$v+'.exe'); if(-not(Test-Path $t)){Copy-Item $o $t; 'Kept the previous setup '+$v+' in Previous'}; Get-ChildItem $d -Filter 'WallAndLockSetup-*.exe' | Where-Object { $_.FullName -ne $t } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; 'Removed the older setup '+$_.Name }}}"
 
 "%CSC%" %OPTS% /win32manifest:src\Setup\setup.manifest "/resource:%TMPOUT%\WallAndLock.exe,WallAndLock.exe" "/out:%OUTDIR%\WallAndLockSetup.exe" src\Shared\*.cs src\Setup\*.cs
 if errorlevel 1 (echo BUILD FAILED: WallAndLockSetup.exe& exit /b 1)
