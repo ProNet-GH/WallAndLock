@@ -17,7 +17,7 @@ body:
     id: version
     attributes:
       label: WallAndLock version
-      description: In the title of the window, for example 2.1.0
+      description: In the title of the window, for example 2.2.0
     validations:
       required: true
   - type: dropdown

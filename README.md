@@ -102,10 +102,10 @@ Click the folder button of a screen, then **Add online pictures…**, and pick a
 1. Download **WallAndLockSetup.exe** from the [latest release](https://github.com/ProNet-GH/WallAndLock/releases/latest).
 2. Open it. Windows may say *"Windows protected your PC"*, because this free program has no paid signature. You can
    compare the file with the SHA-256 code on the release page first, then choose **More info → Run anyway**.
-3. Follow the steps. Setup shows which picture and video types work, and offers free open-source add-ons for the rest.
+3. Follow the steps. You can keep `C:\Program Files\WallAndLock` or choose another folder. Setup shows which picture and video types work, and offers free open-source add-ons for the rest.
 4. Choose folders for each screen and click **Save & Apply**. Press <kbd>Windows</kbd> + <kbd>L</kbd> to see it.
 
-To update, open a newer setup; your settings are kept. The same file can also repair or remove WallAndLock.
+To update, open a newer setup; your settings are kept. The same file can also repair, move or remove WallAndLock.
 
 ### PowerShell
 
@@ -125,6 +125,8 @@ For IT people and scripts, in a terminal opened as administrator. Installs or up
 ```powershell
 Start-Process .\WallAndLockSetup.exe -ArgumentList /quiet -Wait
 ```
+
+Add `/dir=D:\Programs` to install it in `D:\Programs\WallAndLock` (exit code 2: that folder can't be used).
 
 ### From source
 
@@ -203,7 +205,7 @@ still asks for your PIN or password.
 
 | What | Where |
 |---|---|
-| Program and settings | `C:\Program Files\WallAndLock` |
+| Program and settings | `C:\Program Files\WallAndLock`, or the folder you chose in Setup |
 | Logs, lists, prepared pictures and videos | `%LOCALAPPDATA%\WallAndLock` |
 | Scheduled tasks | `WallAndLock` (background process, as you) and `WallAndLockViewer` (starts the viewer when the PC locks) |
 | Uninstall | Settings → Apps → Installed apps, or the shortcut in the program folder |

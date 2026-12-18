@@ -10,7 +10,7 @@ maintainer sees it. Say which version you use, what happens, and how to repeat i
 
 | Part | Runs as | Why |
 |---|---|---|
-| Setup | Administrator, after you agree | Copies the program to Program Files and adds it to Windows |
+| Setup | Administrator, after you agree | Copies the program to Program Files (or the folder you choose) and adds it to Windows |
 | Settings window and background process | You, without extra rights | Changes pictures, prepares videos, gets online pictures if you added a source |
 | `--lockhost` (task `WallAndLockViewer`) | SYSTEM, for a moment, when the PC locks | Starts the viewer and ends |
 | Lock screen viewer | You, with "UI access" | Windows only draws windows with this right above the lock screen |
@@ -29,6 +29,14 @@ maintainer sees it. Say which version you use, what happens, and how to repeat i
 
 No statistics, no account, no update check. Without an online source the program makes no internet connection. Work files are in `%LOCALAPPDATA%\WallAndLock`: copies of the
 pictures and videos shown next, and logs with file names. Removing WallAndLock deletes them.
+
+## Install folder
+
+The lock screen part runs `WallAndLock.exe` from the install folder with full rights, so only administrators may change
+that folder. Program Files is protected by Windows. Any other folder Setup checks first: the folder and every folder above
+it must not be changeable by programs without administrator rights (otherwise one could be renamed and a different
+program put in its place). Network drives, USB sticks and drives without NTFS are refused. Setup gives the new folders
+the same rights as Program Files before the program is copied in.
 
 ## Online pictures
 

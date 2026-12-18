@@ -1,4 +1,4 @@
-﻿// WallAndLock Setup - installs, updates, repairs or removes WallAndLock in C:\Program Files\WallAndLock.
+﻿// WallAndLock Setup - installs, updates, repairs, moves or removes WallAndLock (in C:\Program Files\WallAndLock or a folder you choose).
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // WallAndLock.exe is embedded in this file at build time (see build.bat). Setup runs as administrator
@@ -29,7 +29,14 @@ static class SetupProgram
         Application.SetCompatibleTextRenderingDefault(false);
         try { SetProcessDPIAware(); } catch { }
         // "/quiet": installs or updates without a window (for winget and other installers). No add-ons. 0 = installed.
-        if (Array.Exists(args, a => a.TrimStart('/', '-').Equals("quiet", StringComparison.OrdinalIgnoreCase))) return new SetupForm().InstallQuiet();
+        // "/dir=D:\Programs" puts it in D:\Programs\WallAndLock (also moves an installed one); without it the folder stays.
+        if (Array.Exists(args, a => a.TrimStart('/', '-').Equals("quiet", StringComparison.OrdinalIgnoreCase)))
+        {
+            string dir = null;
+            foreach (string a in args)
+                if (a.TrimStart('/', '-').StartsWith("dir=", StringComparison.OrdinalIgnoreCase)) dir = a.Substring(a.IndexOf('=') + 1);
+            return new SetupForm().InstallQuiet(dir);
+        }
         Application.Run(new SetupForm());
         return 0;
     }
@@ -38,8 +45,28 @@ static class SetupProgram
 
 class SetupForm : Form
 {
-    static string InstallDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WallAndLock"); } }
-    static string InstalledExe { get { return Path.Combine(InstallDir, "WallAndLock.exe"); } }
+    // Where WallAndLock is now (null: not installed), and where it goes.
+    readonly string currentDir = Registered();
+    string targetDir;
+    string InstallDir { get { return targetDir; } }
+    string InstalledExe { get { return Exe(targetDir); } }
+    static string Exe(string dir) { return dir == null ? null : Path.Combine(dir, "WallAndLock.exe"); }
+    bool Moving { get { return currentDir != null && !InstallFolder.Same(currentDir, targetDir); } }
+
+    // The folder named in Installed apps (only administrators can change that), else Program Files if it is there.
+    static string Registered()
+    {
+        try
+        {
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WallAndLock"))
+            {
+                string d = k == null ? null : k.GetValue("InstallLocation") as string;
+                if (!string.IsNullOrEmpty(d) && Path.IsPathRooted(d) && !d.StartsWith(@"\\") && File.Exists(Exe(d.TrimEnd('\\')))) return d.TrimEnd('\\');
+            }
+        }
+        catch { }
+        return File.Exists(Exe(InstallFolder.Default)) ? InstallFolder.Default : null;
+    }
     static string Version
     {
         get { System.Version v = typeof(SetupForm).Assembly.GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; }
@@ -52,6 +79,7 @@ class SetupForm : Form
     readonly ProgressBar bar = new ProgressBar(), dlBar = new ProgressBar();   // dlBar: an add-on's download
     readonly Label progress = new Label(), finishText = new Label(), dlText = new Label();
     readonly CheckBox openNow = new CheckBox();
+    readonly TextBox dirBox = new TextBox();
     readonly RadioButton optInstall = new RadioButton(), optRemove = new RadioButton();
     readonly List<Addon> addons = new List<Addon>();
     readonly StringBuilder addonResults = new StringBuilder();
@@ -99,8 +127,9 @@ class SetupForm : Form
         {
             pages[i] = new Panel(); pages[i].Dock = DockStyle.Fill; pages[i].Visible = false; body.Controls.Add(pages[i]);
         }
-        upgrade = File.Exists(InstalledExe);
-        if (upgrade) { try { current = FileVersionInfo.GetVersionInfo(InstalledExe).FileVersion; } catch { } }
+        targetDir = currentDir ?? InstallFolder.Default;
+        upgrade = currentDir != null;
+        if (upgrade) { try { current = FileVersionInfo.GetVersionInfo(Exe(currentDir)).FileVersion; } catch { } }
 
         // 0: welcome; when WallAndLock is already installed: update (or repair) or remove
         const string about = "WallAndLock changes your Windows lock screen and desktop backgrounds using pictures and videos " +
@@ -123,16 +152,31 @@ class SetupForm : Form
             pages[0].Controls.Add(optInstall); pages[0].Controls.Add(optRemove);
         }
 
-        // 1: folder (first install only)
-        AddText(pages[1], 0, "WallAndLock will be installed in this folder:", 24);
-        var dir = new TextBox(); dir.SetBounds(0, 26, 520, 24); dir.ReadOnly = true; dir.Text = InstallDir; pages[1].Controls.Add(dir);
+        // 1: folder; on an update the folder it is in now, which can be changed to move it
+        AddText(pages[1], 0, upgrade ? "WallAndLock is in this folder. To move it, choose another one; your settings move with it."
+                                     : "WallAndLock will be installed in this folder. To use another one, click Browse.", 24);
+        dirBox.SetBounds(0, 26, 420, 24); dirBox.Text = targetDir; pages[1].Controls.Add(dirBox);
+        var browse = new Button(); browse.SetBounds(428, 25, 92, 26); browse.Text = "Browse…"; pages[1].Controls.Add(browse);
+        browse.Click += delegate
+        {
+            using (var d = new FolderBrowserDialog())
+            {
+                d.Description = "Choose a folder. Setup makes a WallAndLock folder in it.";
+                string up = Path.GetDirectoryName(dirBox.Text.Trim().TrimEnd('\\'));
+                if (up != null && Directory.Exists(up)) d.SelectedPath = up;
+                if (d.ShowDialog(this) == DialogResult.OK)
+                    dirBox.Text = string.Equals(Path.GetFileName(d.SelectedPath.TrimEnd('\\')), InstallFolder.Name, StringComparison.OrdinalIgnoreCase)
+                        ? d.SelectedPath.TrimEnd('\\') : Path.Combine(d.SelectedPath, InstallFolder.Name);
+            }
+        };
         AddText(pages[1], 64,
             "Setup also adds:\r\n" +
             "  •  a WallAndLock shortcut in the Start menu\r\n" +
             "  •  an entry in Settings > Apps > Installed apps, to uninstall it later\r\n" +
             "  •  an \"Uninstall WallAndLock\" shortcut in the folder above\r\n" +
             "  •  settings.json in the folder above, where your settings are saved\r\n\r\n" +
-            "Space required: less than 1 MB.");
+            "Space required: less than 1 MB. A folder other than Program Files is locked the same way: only an " +
+            "administrator can change it.");
 
         // 2: picture and video types
         BuildTypesPage(pages[2]);
@@ -147,7 +191,7 @@ class SetupForm : Form
         finishText.SetBounds(0, 0, 520, 195); pages[4].Controls.Add(finishText);
         openNow.SetBounds(0, 205, 520, 24); openNow.Text = "Open WallAndLock now"; openNow.Checked = true; pages[4].Controls.Add(openNow);
 
-        back.Click += delegate { if (page == 1) ShowPage(0); else if (page == 2) ShowPage(upgrade ? 0 : 1); };
+        back.Click += delegate { if (page == 1) ShowPage(0); else if (page == 2) ShowPage(1); };
         next.Click += delegate { Next(); };
         cancel.Click += delegate { Close(); };
         FormClosing += delegate(object s, FormClosingEventArgs e)
@@ -304,14 +348,14 @@ class SetupForm : Form
         string[] titles = { "Welcome to WallAndLock " + Version + " Setup", "Install location", "Picture and video types",
                             removing ? "Removing WallAndLock" : "Installing",
                             failed ? "Setup did not finish" : removing ? "WallAndLock is removed" : "WallAndLock is installed" };
-        string[] subs = { "Lock screen and desktop backgrounds", "Where WallAndLock will be installed", "Add-ons that let WallAndLock show more types",
+        string[] subs = { "Lock screen and desktop backgrounds", upgrade ? "Where WallAndLock is installed" : "Where WallAndLock will be installed", "Add-ons that let WallAndLock show more types",
                           removing ? "Please wait while WallAndLock is removed" : "Please wait while WallAndLock is installed",
                           failed ? "Nothing on your PC was harmed" : "Setup has finished" };
         title.Text = titles[n]; subtitle.Text = subs[n];
         back.Enabled = n == 1 || n == 2;
         back.Visible = n < 3;
         next.Text = n == 0 && remove ? "Remove"
-                  : n == 2 ? (!upgrade ? "Install" : CompareVersion(current, Version) == 0 ? "Repair" : "Update")
+                  : n == 2 ? (!upgrade ? "Install" : Moving ? "Move" : CompareVersion(current, Version) == 0 ? "Repair" : "Update")
                   : n == 4 ? "Finish" : "Next >";
         next.Enabled = n != 3;
         cancel.Enabled = n < 3;
@@ -325,13 +369,19 @@ class SetupForm : Form
         {
             if (upgrade && optRemove.Checked)
             {
-                if (MessageBox.Show(this, "Remove WallAndLock completely?\n\nThis stops WallAndLock and removes it from " + InstallDir +
+                if (MessageBox.Show(this, "Remove WallAndLock completely?\n\nThis stops WallAndLock and removes it from " + currentDir +
                         ", the Start menu and Installed apps. Your pictures and videos are not touched.", Text,
                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) StartWork(true);
             }
-            else ShowPage(upgrade ? 2 : 1);
+            else ShowPage(1);
         }
-        else if (page == 1) ShowPage(2);
+        else if (page == 1)
+        {
+            string why, dir = InstallFolder.Check(dirBox.Text, currentDir, out why);
+            if (dir == null) { MessageBox.Show(this, why, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            targetDir = dir; dirBox.Text = dir;
+            ShowPage(2);
+        }
         else if (page == 2) StartWork(false);
         else if (page == 4)
         {
@@ -366,7 +416,7 @@ class SetupForm : Form
                 else
                     finishText.Text = failed
                         ? "WallAndLock could not be installed:\r\n\r\n" + error + "\r\n\r\nClose any open WallAndLock window and run Setup again."
-                        : "WallAndLock " + Version + " is installed.\r\n\r\n" +
+                        : "WallAndLock " + Version + " is installed" + (moved ? " in " + targetDir + ". The old folder " + (oldLeft ? "is removed at the next restart" : "is removed") : "") + ".\r\n\r\n" +
                           (replacing ? "It replaced Wallflow; your settings are kept.\r\n\r\n" : upgrade ? "" : "Open it from the Start menu, choose your folders, then click Save & Apply.\r\n\r\n") +
                           (addonResults.Length > 0 ? "Add-ons:\r\n" + addonResults + "\r\n" : "") +
                           "To remove it later, run this Setup again, or use Settings > Apps > Installed apps.";
@@ -377,11 +427,18 @@ class SetupForm : Form
         t.Start();
     }
 
-    bool quiet;
+    bool quiet, moved, oldLeft;
 
-    public int InstallQuiet()
+    // 0 = installed, 1 = failed, 2 = the folder given with /dir can't be used.
+    public int InstallQuiet(string dir)
     {
         quiet = true;
+        if (dir != null)
+        {
+            string why;
+            targetDir = InstallFolder.Check(dir, currentDir, out why);
+            if (targetDir == null) return 2;
+        }
         try { Install(new List<Addon>()); return 0; }
         catch { return 1; }
     }
@@ -395,7 +452,11 @@ class SetupForm : Form
     void CloseWallAndLock()
     {
         foreach (Process p in Process.GetProcessesByName("WallAndLock"))
-            try { if (string.Equals(p.MainModule.FileName, InstalledExe, StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); } }
+            try
+            {
+                string f = p.MainModule.FileName;
+                if (string.Equals(f, InstalledExe, StringComparison.OrdinalIgnoreCase) || string.Equals(f, Exe(currentDir), StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); }
+            }
             catch { }
     }
 
@@ -404,7 +465,7 @@ class SetupForm : Form
         Step(0, "Closing WallAndLock if it is running…");
         CloseWallAndLock();
         Step(1, "Removing WallAndLock…");
-        int rc = Run(InstalledExe, "--uninstall --quiet");
+        int rc = Run(Exe(currentDir), "--uninstall --quiet");
         if (rc != 0) throw new InvalidOperationException("WallAndLock could not remove itself (code " + rc + ").");
         Step(3, "Done.");
     }
@@ -416,7 +477,8 @@ class SetupForm : Form
         CloseWallAndLock();
 
         Step(1, "Copying files to " + InstallDir + "…");
-        Directory.CreateDirectory(InstallDir);
+        // Made and locked before the program goes in, so nothing can be swapped in between.
+        InstallFolder.Prepare(InstallDir);
         byte[] exe;
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("WallAndLock.exe"))
         {
@@ -436,6 +498,13 @@ class SetupForm : Form
             catch (UnauthorizedAccessException) { File.Move(InstalledExe, old); }
         }
         File.Move(tmp, InstalledExe);
+        if (Moving)
+            // Settings and the notes of what is turned on (the lock screen part, the screen-off time) move along.
+            foreach (string f in new[] { "settings.json", "lockview-on.txt", "screen-off-before.txt", "installed.txt" })
+            {
+                string from = Path.Combine(currentDir, f), to = Path.Combine(InstallDir, f);
+                if (File.Exists(from) && !File.Exists(to)) File.Copy(from, to);
+            }
 
         Step(2, replacing ? "Adding WallAndLock to Windows and replacing Wallflow…" : "Adding WallAndLock to the Start menu and Installed apps…");
         int rc = Run(InstalledExe, "--postinstall");
@@ -465,11 +534,30 @@ class SetupForm : Form
         Step(n, "Restarting the background task…");
         // Picks up the new version at once if the signed-in user had already set WallAndLock up. Work files and task of a
         // replaced Wallflow belong to that user, so WallAndLock takes them over as that user.
-        if (takeOver) StartAsUser("--refresh");
+        // After a move the background task must point to the new folder; the user's own task is made again as that user.
+        if (takeOver || Moving) StartAsUser(InstalledExe, "--refresh");
         else Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Run /TN WallAndLock");
+        if (Moving) { moved = true; oldLeft = !RemoveOldFolder(currentDir); }
 
         Step(n + 1, "Done.");
     }
+    // The old install folder after a move. Its files are WallAndLock's own (Setup only installs into a folder of its own).
+    static bool RemoveOldFolder(string dir)
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); return true; }
+            catch { Thread.Sleep(1000); }
+        }
+        try
+        {
+            foreach (string f in Directory.GetFiles(dir)) MoveFileEx(f, null, 4);   // still in use: removed at the next restart
+            MoveFileEx(dir, null, 4);
+        }
+        catch { }
+        return false;
+    }
+
     // The download bar: name = what downloads (null hides the bar), percent -1 = not known yet (moving bar).
     void Download(string name, int percent, string detail)
     {
@@ -551,12 +639,12 @@ class SetupForm : Form
 
     void OpenAsUser()
     {
-        if (!StartAsUser("")) MessageBox.Show(this, "Open WallAndLock from the Start menu.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (!StartAsUser(InstalledExe, "")) MessageBox.Show(this, "Open WallAndLock from the Start menu.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     // Setup runs as administrator (possibly a different account); WallAndLock must run as the signed-in user, so it is
     // started with the rights of that user's desktop (Explorer).
-    static bool StartAsUser(string args)
+    static bool StartAsUser(string exe, string args)
     {
         IntPtr proc = IntPtr.Zero, tok = IntPtr.Zero, dup = IntPtr.Zero;
         try
@@ -570,8 +658,8 @@ class SetupForm : Form
             if (!DuplicateTokenEx(tok, 0x0008 | 0x0001 | 0x0002 | 0x0080 | 0x0100, IntPtr.Zero, 2, 1, out dup)) return false;
             var si = new STARTUPINFO(); si.cb = Marshal.SizeOf(si);
             PROCESS_INFORMATION pi;
-            var cmd = new StringBuilder("\"" + InstalledExe + "\" " + args);
-            if (!CreateProcessWithTokenW(dup, 0, InstalledExe, cmd, 0, IntPtr.Zero, InstallDir, ref si, out pi)) return false;
+            var cmd = new StringBuilder("\"" + exe + "\" " + args);
+            if (!CreateProcessWithTokenW(dup, 0, exe, cmd, 0, IntPtr.Zero, Path.GetDirectoryName(exe), ref si, out pi)) return false;
             CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
             return true;
         }
@@ -599,6 +687,7 @@ class SetupForm : Form
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool DeviceIoControl(SafeFileHandle h, uint code, IntPtr input, int inputSize, byte[] output, int outputSize, out int returned, IntPtr overlapped);
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool MoveFileEx(string from, string to, int flags);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);

@@ -11,11 +11,34 @@ using System.Windows.Forms;
 //  - A task (made when you turn this on, see LockTask) runs "--lockhost" as SYSTEM when the PC locks.
 //  - That starts "--lockview" as the signed-in user with UI access, so its windows are drawn above the lock screen.
 //    They never take the keyboard, and close as soon as the PC is unlocked.
-//  - The program lives in Program Files, so only an administrator can change what runs there.
+//  - The program lives in Program Files, or in a folder Setup locked the same way, so only an administrator can change
+//    what runs there.
 static partial class LockView
 {
     public const string TaskName = "WallAndLockViewer";
-    public static string InstallDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WallAndLock"); } }
+    public static string DefaultDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WallAndLock"); } }
+    // Where WallAndLock is installed: the folder chosen in Setup (noted in Installed apps, which only administrators can
+    // change), else Program Files. PostInstall sets it to the folder it runs from.
+    static string installDir;
+    public static string InstallDir
+    {
+        get { if (installDir == null) installDir = RegisteredDir() ?? DefaultDir; return installDir; }
+        set { installDir = value; }
+    }
+    static string RegisteredDir()
+    {
+        try
+        {
+            using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(UninstallKey))
+            {
+                string d = k == null ? null : k.GetValue("InstallLocation") as string;
+                if (string.IsNullOrEmpty(d) || !Path.IsPathRooted(d) || d.StartsWith(@"\\")) return null;
+                d = d.TrimEnd('\\');
+                return File.Exists(Path.Combine(d, "WallAndLock.exe")) ? d : null;
+            }
+        }
+        catch { return null; }
+    }
     public static string InstalledExe { get { return Path.Combine(InstallDir, "WallAndLock.exe"); } }
     public static string ImageFile(string dir) { return Path.Combine(dir, "lockview.img"); }
     // The installer and the SYSTEM host write to Program Files; the viewer runs as the user and writes to the user's WallAndLock folder.

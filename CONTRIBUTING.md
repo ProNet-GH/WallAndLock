@@ -51,7 +51,8 @@ Keep the code working with the older compiler (C# 5): no `$"..."`, `?.`, `nameof
 
 | File | What it does |
 |---|---|
-| `Setup/SetupForm.cs` | The installer: install, update, repair, remove, add-ons, `/quiet` |
+| `Setup/SetupForm.cs` | The installer: install, update, repair, move, remove, add-ons, `/quiet` |
+| `Setup/InstallFolder.cs` | Checks a chosen install folder and locks it like Program Files |
 | `Setup/setup.manifest` | Makes Windows ask for administrator permission |
 | `Shared/Version.cs` | The version number of both programs |
 | `Shared/OldProgram.cs` | Replaces Wallflow, the name of this program until version 1.11.1 |

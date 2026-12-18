@@ -15,7 +15,7 @@ static partial class LockView
 {
     // ---------- install / uninstall (run as administrator) ----------
 
-    // Run by WallAndLockSetup.exe after it has copied WallAndLock.exe into C:\Program Files\WallAndLock:
+    // Run by WallAndLockSetup.exe after it has copied WallAndLock.exe into the install folder:
     // adds the Start menu shortcut and the entry in Settings > Apps > Installed apps, and creates
     // settings.json (if it isn't there yet) so the signed-in user can save settings without
     // administrator permission. Existing settings are kept on upgrade.
@@ -24,6 +24,7 @@ static partial class LockView
         try
         {
             if (!IsAdmin()) return 5;
+            InstallDir = Path.GetDirectoryName(Path.GetFullPath(Application.ExecutablePath));   // Setup copied it here
             try { File.Delete(InstalledExe + ".old"); } catch { }
             string version = FileVersionInfo.GetVersionInfo(InstalledExe).FileVersion;
             L("postinstall: version " + version);
@@ -151,7 +152,7 @@ static partial class LockView
     // "Uninstall WallAndLock" shortcut in the install folder. Your pictures are not touched.
     public static int Uninstall(bool quiet, int keepPid)
     {
-        string output;
+        string output, installed = InstallDir;   // read before the Installed apps entry (which names the folder) is gone
         foreach (string tn in new[] { TaskName, BackgroundTask.TaskName })
             Program.RunWindows("schtasks.exe", "/Delete /TN " + tn + " /F", out output);
         Program.StopOthers(keepPid);   // stops the background copy, which also ends the folder protection
@@ -161,7 +162,7 @@ static partial class LockView
         try
         {
             // The program folder holds this running exe, so it is deleted a moment after this exits.
-            string dir = InstallDir.Replace("'", "''");
+            string dir = installed.Replace("'", "''");
             string ps = "for($i=0;$i -lt 60;$i++){Start-Sleep -Seconds 1;" +
                         "Remove-Item -LiteralPath '" + dir + "' -Recurse -Force -ErrorAction SilentlyContinue;" +
                         "if(-not(Test-Path -LiteralPath '" + dir + "')){break}}";

@@ -2,7 +2,7 @@
 
 Newest first. Versions are numbered major.minor.patch: big changes, new features, fixes.
 
-## 2.1.0 – 2026-12-17
+## 2.2.0 – 2026-12-18
 
 First public version. The program was called *Wallflow* before; Setup replaces it and keeps the settings.
 
@@ -12,7 +12,8 @@ First public version. The program was called *Wallflow* before; Setup replaces i
 - Preview of the lock screen for 5 seconds, without locking the PC
 - List of hidden pictures, to show them again
 - Videos pause on battery (can be turned off)
-- Setup can install without questions (`/quiet`)
+- Choose where to install it, and move it later by running Setup again. A folder outside Program Files is locked the same way
+- Setup can install without questions (`/quiet`, optionally `/dir=<folder>`)
 
 ### Changed
 - New name: WallAndLock
@@ -29,7 +30,7 @@ First public version. The program was called *Wallflow* before; Setup replaces i
 - The lock screen task is prepared in a folder only administrators can change
 - Windows' own tools are always started from the Windows folder
 
-## Before 2.1.0 (not published)
+## Before 2.2.0 (not published)
 
 - 1.11 – clock cover stays until a key or click, videos kept ready, no waiting on Save & Apply
 - 1.10 – VLC as video player, add-ons in Setup, sound slider on the lock screen, update/repair/remove in Setup
