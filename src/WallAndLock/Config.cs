@@ -7,8 +7,7 @@ using System.Text;
 using System.Web.Script.Serialization;
 
 // One folder in a picture source list, or an online source ("online:..." as path, see Online.cs).
-// on = false: kept in the list but not used (the "On" tick in the folder window); missing in older files = on.
-class FolderCfg { public string path = ""; public bool subfolders = true; public bool on = true; }
+class FolderCfg { public string path = ""; public bool subfolders = true; }
 
 // One screen's settings: its desktop background and what it shows while the PC is locked.
 // The main screen's lock screen is Windows' own; it is kept in Config (mode, fixedPicture, folders).
@@ -22,11 +21,15 @@ class ScreenCfg
     public List<FolderCfg> lockFolders = new List<FolderCfg>();
     public bool lockShow = false;                                 // lockMode is not "off" (kept for older versions)
     public List<FolderCfg> videoFolders = new List<FolderCfg>();  // 1.8.0 only; moved into lockFolders by Migrate
+    // The On ticks of the screen's row. Off = Windows' own picture for now; the choices above are kept.
+    // lockOn is used for screens other than the main one (the main screen's lock screen uses Config.lockOn).
+    public bool deskOn = true, lockOn = true;
 
     // What this screen (not the main one) shows while locked, with the "same lock picture on all screens" switch.
     public string LockUse(Config c)
     {
         if (c.syncLock) return "main";
+        if (!lockOn) return "off";
         if (lockMode == "rotate") return lockFolders.Count > 0 ? "rotate" : "main";
         if (lockMode == "fixed") return File.Exists(lockFixed ?? "") ? "fixed" : "main";
         return lockMode == "main" ? "main" : "off";
@@ -55,18 +58,16 @@ class Config
     public int videoMaxMB = 100;          // larger videos are skipped (each one is downloaded before it plays)
     public bool batteryPause = true;      // no videos while the PC runs on battery; pictures show instead
     public bool tray = true;              // icon by the clock
+    public bool lockOn = true;            // the On tick of Windows' lock screen (main screen); off = Windows' default picture
     public int settingsVersion = 0;       // 2 = per-screen folders (1.5.0), 3 = per-screen lock choice (1.6.0); older files are carried over by Migrate
     public List<FolderCfg> folders = new List<FolderCfg>();
     public List<ScreenCfg> screens = new List<ScreenCfg>();
 
-    // What the background parts use: folders and online sources that are switched off are left out.
+    // What the background parts use: a desktop or lock screen whose On tick is off shows Windows' own picture.
     public static Config Load(string path) { return TryLoad(path) ?? new Config(); }
     public static Config TryLoad(string path) { return TryLoad(path, false); }
-    // The settings window: everything, switched-off folders included, so they are kept when saving.
+    // The settings window: the choices as saved, so unticking and ticking again loses nothing.
     public static Config LoadAll(string path) { return TryLoad(path, true) ?? new Config(); }
-
-    // Online sources that are switched off; their downloaded pictures are kept (see Online.CleanUp).
-    [ScriptIgnore] public List<string> offOnline = new List<string>();
 
     // Returns null when the file is missing or can't be read as settings (e.g. a typo while hand-editing).
     static Config TryLoad(string path, bool all)
@@ -86,7 +87,7 @@ class Config
                     c.folders.RemoveAll(delegate(FolderCfg f) { return f == null; });
                     c.screens.RemoveAll(delegate(ScreenCfg s) { return s == null; });
                     c.Migrate();
-                    if (!all) c.DropOff();
+                    if (!all) c.UseOnTicks();
                     return c;
                 }
             }
@@ -140,7 +141,7 @@ class Config
             foreach (ScreenCfg s in screens)
             {
                 if (s.mode == "rotate" && s.folders.Count == 0)
-                    foreach (FolderCfg f in folders) s.folders.Add(new FolderCfg { path = f.path, subfolders = f.subfolders, on = f.on });
+                    foreach (FolderCfg f in folders) s.folders.Add(new FolderCfg { path = f.path, subfolders = f.subfolders });
                 if (lockview) s.lockShow = true;
             }
         }
@@ -153,17 +154,19 @@ class Config
         if (settingsVersion < 3) settingsVersion = 3;
     }
 
-    void DropOff()
+    // Windows' own desktop picture.
+    static string WindowsWallpaper { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Web\Wallpaper\Windows\img0.jpg"); } }
+
+    void UseOnTicks()
     {
-        offOnline = new List<string>();
-        Predicate<FolderCfg> off = delegate(FolderCfg f)
-        {
-            if (f.on) return false;
-            if (Online.Is(f.path) && !offOnline.Contains(f.path)) offOnline.Add(f.path);
-            return true;
-        };
-        folders.RemoveAll(off);
-        foreach (ScreenCfg s in screens) { s.folders.RemoveAll(off); s.lockFolders.RemoveAll(off); }
+        foreach (ScreenCfg s in screens)
+            if (!s.deskOn)
+            {
+                string w = WindowsWallpaper;
+                s.mode = File.Exists(w) ? "fixed" : "leave"; s.fixedPicture = w;
+            }
+        // Windows' lock screen as it comes: its default picture, with the clock.
+        if (!lockOn) { mode = "default"; hideClock = false; }
     }
 
     public bool IsEmpty() { return folders.Count == 0 && string.IsNullOrEmpty(fixedPicture) && screens.TrueForAll(delegate(ScreenCfg s) { return s.mode == "leave"; }); }

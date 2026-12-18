@@ -41,7 +41,7 @@ WallAndLock puts your own pictures and videos on **all** of them, locked or not,
 
 **Pictures**
 - A new picture every few minutes, and each time you unlock if you like
-- Own folders for each screen, for the desktop and for the lock screen, with or without subfolders. Switch a folder off for a while with its **On** tick, without removing it
+- Own folders for each screen, for the desktop and for the lock screen, with or without subfolders. Each screen's desktop and lock screen has an **On** tick: untick it to go back to Windows' own picture for a while, without losing your choices
 - Or one fixed picture, or the same picture on all screens
 - Shape filter per screen (16:9, 21:9, 9:16 …), so wide pictures go to wide screens
 - Fill the screen, or show the whole picture with black bars
@@ -71,7 +71,7 @@ WallAndLock puts your own pictures and videos on **all** of them, locked or not,
 
 ## The settings window
 
-<p align="center"><img src="docs/images/settings-window.png" width="900" alt="The WallAndLock window: how often pictures change, video settings, and one row per screen with its desktop and lock screen choice"></p>
+<p align="center"><img src="docs/images/settings-window.png" width="900" alt="The WallAndLock window: how often pictures change, video settings, and one row per screen with its desktop and lock screen choice, each with an On tick"></p>
 
 | Setting | What it does |
 |---|---|

@@ -20,7 +20,7 @@ class MainForm : Form
     Config loaded = new Config();
 
     // Column numbers of the screens table.
-    const int ColName = 0, ColDesk = 1, ColDeskPics = 2, ColLock = 3, ColLockPics = 4, ColRatio = 5, ColTol = 6;
+    const int ColName = 0, ColDeskOn = 1, ColDesk = 2, ColDeskPics = 3, ColLockOn = 4, ColLock = 5, ColLockPics = 6, ColRatio = 7, ColTol = 8;
     // The choices in the Desktop and Lock screen columns.
     const string LeaveAsIs = "Leave as is", Rotate = "Rotate", Fixed = "Fixed picture", WinDefault = "Windows default",
                  Off = "Off", SameMain = "Same as main screen";
@@ -33,7 +33,7 @@ class MainForm : Form
         public string DeskPic = "", LockPic = "";
         // The main screen's row shows Windows' lock screen. Its own "while locked" settings (used when another
         // screen is made the main one) are kept here unchanged, so switching the main screen loses nothing.
-        public string OwnLockMode = "off", OwnLockFixed = "";
+        public string OwnLockMode = "off", OwnLockFixed = ""; public bool OwnLockOn = true;
         public List<FolderCfg> OwnLock = new List<FolderCfg>();
     }
     static RowInfo Info(DataGridViewRow r) { return (RowInfo)r.Tag; }
@@ -43,7 +43,7 @@ class MainForm : Form
     {
         Text = "WallAndLock " + Program.Version + " – lock screen & desktop backgrounds";
         Font = new Font("Segoe UI", 9.5f);
-        ClientSize = new Size(980, 510);
+        ClientSize = new Size(1060, 510);
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = true;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -107,15 +107,15 @@ class MainForm : Form
         tips.SetToolTip(maxMB, "Each video is copied to this PC (from OneDrive: downloaded) before it plays, so bigger videos are skipped");
 
         // ---- one row per screen ----
-        var hdr = AddLabel("Screens", 12, 162, 956);
+        var hdr = AddLabel("Screens", 12, 162, 1036);
         hdr.Font = new Font(Font, FontStyle.Bold);
-        var hint = AddLabel("Each row is one screen: its desktop and what it shows while locked. The buttons pick the folders " +
-                            "(pictures and videos) or the picture.", 12, 183, 956);
+        var hint = AddLabel("Each row is one screen. The buttons pick the folders " +
+                            "(pictures and videos) or the picture. Untick On to show Windows' own picture for now (your choices are kept).", 12, 183, 1036);
         hint.ForeColor = Color.DimGray;
         hint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
         screens = new DataGridView();
-        screens.SetBounds(12, 207, 956, 200);
+        screens.SetBounds(12, 207, 1036, 200);
         screens.AllowUserToAddRows = false; screens.AllowUserToDeleteRows = false; screens.AllowUserToResizeRows = false;
         screens.RowHeadersVisible = false; screens.BackgroundColor = SystemColors.Window;
         screens.EditMode = DataGridViewEditMode.EditOnEnter;
@@ -123,6 +123,10 @@ class MainForm : Form
         screens.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         var sName = new DataGridViewTextBoxColumn(); sName.HeaderText = "Screen"; sName.ReadOnly = true;
         sName.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; sName.MinimumWidth = 120;
+        var sDeskOn = new DataGridViewCheckBoxColumn(); sDeskOn.HeaderText = "On"; sDeskOn.Width = 36;
+        sDeskOn.ToolTipText = "Untick: this screen's desktop shows Windows' own picture. Your choices are kept.";
+        var sLockOn = new DataGridViewCheckBoxColumn(); sLockOn.HeaderText = "On"; sLockOn.Width = 36;
+        sLockOn.ToolTipText = "Untick: this screen's lock screen is Windows' own. Your choices are kept.";
         var sDesk = new DataGridViewComboBoxColumn(); sDesk.HeaderText = "Desktop"; sDesk.Width = 115;
         sDesk.Items.AddRange(new object[] { LeaveAsIs, Rotate, Fixed });
         sDesk.ToolTipText = "The desktop background of this screen";
@@ -136,7 +140,7 @@ class MainForm : Form
         sRatio.ToolTipText = "Only use pictures of this shape (Auto = the shape of the screen)";
         var sTol = new DataGridViewTextBoxColumn(); sTol.HeaderText = "± %"; sTol.Width = 45;
         sTol.ToolTipText = "How far a picture's shape may differ, in percent";
-        screens.Columns.AddRange(sName, sDesk, sDeskPics, sLock, sLockPics, sRatio, sTol);
+        screens.Columns.AddRange(sName, sDeskOn, sDesk, sDeskPics, sLockOn, sLock, sLockPics, sRatio, sTol);
         screens.DataError += delegate(object s, DataGridViewDataErrorEventArgs e) { e.ThrowException = false; };
         screens.CurrentCellDirtyStateChanged += delegate
         {
@@ -145,7 +149,14 @@ class MainForm : Form
         // Choosing Rotate or Fixed picture opens the folder or picture choice right away, when none is set yet.
         screens.CellValueChanged += delegate(object s, DataGridViewCellEventArgs e)
         {
-            if (loading || e.RowIndex < 0 || (e.ColumnIndex != ColDesk && e.ColumnIndex != ColLock)) return;
+            if (loading || e.RowIndex < 0) return;
+            if (e.ColumnIndex == ColDeskOn || e.ColumnIndex == ColLockOn)
+            {
+                UpdateRow(screens.Rows[e.RowIndex]);
+                SetStatus(Info(screens.Rows[e.RowIndex]).Name + " changed. Click Save & Apply.");
+                return;
+            }
+            if (e.ColumnIndex != ColDesk && e.ColumnIndex != ColLock) return;
             DataGridViewRow row = screens.Rows[e.RowIndex];
             bool desk = e.ColumnIndex == ColDesk;
             RowInfo i = Info(row);
@@ -169,7 +180,7 @@ class MainForm : Form
             foreach (Desktop.Mon m in Desktop.ListScreens())
             {
                 var info = new RowInfo { Id = m.Id, Main = m.Main, W = m.W, H = m.H, Name = "Screen " + no++ };
-                int r = screens.Rows.Add(info.Name + (m.Main ? " (main)" : "") + "  " + m.W + "×" + m.H, null, null, null, null, null, null);
+                int r = screens.Rows.Add(info.Name + (m.Main ? " (main)" : "") + "  " + m.W + "×" + m.H, true, null, null, true, null, null, null, null);
                 DataGridViewRow row = screens.Rows[r];
                 row.Tag = info;
                 // The main screen shows Windows' own lock screen; the others show WallAndLock's picture or stay black.
@@ -224,7 +235,7 @@ class MainForm : Form
         var hidden = MakeButton("Hidden pictures…", 562, 422, 150);
         hidden.Click += delegate { using (var f = new HiddenForm()) f.ShowDialog(this); };
         foreach (Button b in new[] { save, test, log, preview, hidden }) b.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        status = new Label(); status.UseMnemonic = false; status.SetBounds(12, 464, 956, 40); status.ForeColor = Color.DimGray;
+        status = new Label(); status.UseMnemonic = false; status.SetBounds(12, 464, 1036, 40); status.ForeColor = Color.DimGray;
         status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         Controls.Add(status);
         MinimumSize = Size;
@@ -256,13 +267,7 @@ class MainForm : Form
     // Text of a pictures button: the folders or the picture of the choice next to it.
     static string PicsText(string mode, List<FolderCfg> folders, string pic)
     {
-        if (mode == Rotate)
-        {
-            if (folders.Count == 0) return "Choose folders…";
-            string t = folders.Exists(f => Online.Is(f.path)) ? (folders.Count == 1 ? "1 online source" : folders.Count + " sources") : folders.Count == 1 ? "1 folder" : folders.Count + " folders";
-            int off = folders.FindAll(f => !f.on).Count;
-            return off == 0 ? t : off == folders.Count ? t + " (all off)" : t + " (" + off + " off)";
-        }
+        if (mode == Rotate) return folders.Count == 0 ? "Choose folders…" : (folders.Exists(f => Online.Is(f.path)) ? (folders.Count == 1 ? "1 online source" : folders.Count + " sources") : folders.Count == 1 ? "1 folder" : folders.Count + " folders");
         if (mode == Fixed) return File.Exists(pic ?? "") ? Path.GetFileName(pic) : "Choose picture…";
         return "—";
     }
@@ -272,7 +277,7 @@ class MainForm : Form
         if (mode == Rotate)
         {
             var l = new List<string>();
-            foreach (FolderCfg f in folders) l.Add(Online.Label(f.path) + (f.on ? "" : "   (off)"));
+            foreach (FolderCfg f in folders) l.Add(Online.Label(f.path));
             return l.Count == 0 ? "Click to choose the folders" : string.Join("\n", l.ToArray());
         }
         if (mode == Fixed) return File.Exists(pic ?? "") ? pic : "Click to choose the picture";
@@ -283,15 +288,21 @@ class MainForm : Form
     {
         RowInfo i = Info(r);
         bool ds = DeskSynced(r), ls = LockSynced(r);
+        bool don = On(r, ColDeskOn), lon = On(r, ColLockOn);
+        r.Cells[ColDeskOn].ReadOnly = ds; r.Cells[ColLockOn].ReadOnly = ls;
         r.Cells[ColDesk].ReadOnly = ds;
-        r.Cells[ColDesk].Style.ForeColor = ds ? SystemColors.GrayText : Color.Empty;
-        r.Cells[ColDeskPics].Value = ds ? "Same as main screen" : PicsText(Val(r, ColDesk), i.Desk, i.DeskPic);
+        r.Cells[ColDesk].Style.ForeColor = ds || !don ? SystemColors.GrayText : Color.Empty;
+        r.Cells[ColDeskPics].Style.ForeColor = ds || !don ? SystemColors.GrayText : Color.Empty;
+        r.Cells[ColLockPics].Style.ForeColor = ls || !lon ? SystemColors.GrayText : Color.Empty;
+        r.Cells[ColDeskPics].Value = ds ? "Same as main screen" : (don ? "" : "Off – ") + PicsText(Val(r, ColDesk), i.Desk, i.DeskPic);
         r.Cells[ColDeskPics].ToolTipText = ds ? "\"Same desktop picture on all screens\" is ticked" : PicsTip(Val(r, ColDesk), i.Desk, i.DeskPic);
         r.Cells[ColLock].ReadOnly = ls;
-        r.Cells[ColLock].Style.ForeColor = ls ? SystemColors.GrayText : Color.Empty;
-        r.Cells[ColLockPics].Value = ls ? "Same as main screen" : PicsText(Val(r, ColLock), i.Lock, i.LockPic);
+        r.Cells[ColLock].Style.ForeColor = ls || !lon ? SystemColors.GrayText : Color.Empty;
+        r.Cells[ColLockPics].Value = ls ? "Same as main screen" : (lon ? "" : "Off – ") + PicsText(Val(r, ColLock), i.Lock, i.LockPic);
         r.Cells[ColLockPics].ToolTipText = ls ? "\"Same lock screen picture on all screens\" is ticked" : PicsTip(Val(r, ColLock), i.Lock, i.LockPic);
     }
+
+    static bool On(DataGridViewRow r, int col) { return !(r.Cells[col].Value is bool) || (bool)r.Cells[col].Value; }
 
     void UpdateRows() { foreach (DataGridViewRow r in screens.Rows) UpdateRow(r); }
 
@@ -335,7 +346,7 @@ class MainForm : Form
     static List<FolderCfg> Copy(List<FolderCfg> l)
     {
         var c = new List<FolderCfg>();
-        if (l != null) foreach (FolderCfg f in l) if (f != null && !string.IsNullOrEmpty(f.path)) c.Add(new FolderCfg { path = f.path, subfolders = f.subfolders, on = f.on });
+        if (l != null) foreach (FolderCfg f in l) if (f != null && !string.IsNullOrEmpty(f.path)) c.Add(new FolderCfg { path = f.path, subfolders = f.subfolders });
         return c;
     }
 
@@ -347,7 +358,7 @@ class MainForm : Form
         try
         {
             bool exists = File.Exists(Program.Cfg);
-            Config c = Config.LoadAll(Program.Cfg);   // switched-off folders too, so saving keeps them
+            Config c = Config.LoadAll(Program.Cfg);   // the choices as saved, also of a side that is switched off
             loaded = c;
             if (!File.Exists(LockView.InstalledExe))
             {
@@ -380,8 +391,10 @@ class MainForm : Form
                     r.Cells[ColTol].Value = s.tolerance.ToString();
                     info.DeskPic = s.fixedPicture ?? "";
                     info.Desk = Copy(s.folders);
+                    r.Cells[ColDeskOn].Value = s.deskOn;
                     if (!info.Main)
                     {
+                        r.Cells[ColLockOn].Value = s.lockOn;
                         r.Cells[ColLock].Value = s.lockMode == "rotate" ? Rotate : s.lockMode == "fixed" ? Fixed : s.lockMode == "main" ? SameMain : Off;
                         info.Lock = Copy(s.lockFolders);
                         info.LockPic = s.lockFixed ?? "";
@@ -389,6 +402,7 @@ class MainForm : Form
                     else
                     {
                         info.OwnLockMode = string.IsNullOrEmpty(s.lockMode) ? "off" : s.lockMode;
+                        info.OwnLockOn = s.lockOn;
                         info.OwnLock = Copy(s.lockFolders);
                         info.OwnLockFixed = s.lockFixed ?? "";
                     }
@@ -399,6 +413,7 @@ class MainForm : Form
                     r.Cells[ColLock].Value = c.mode == "fixed" ? Fixed : c.mode == "default" ? WinDefault : Rotate;
                     info.Lock = Copy(c.folders);
                     info.LockPic = c.fixedPicture ?? "";
+                    r.Cells[ColLockOn].Value = c.lockOn;
                 }
             }
             UpdateRows();
@@ -463,7 +478,7 @@ class MainForm : Form
             c.settingsVersion = 3;
             // Windows' own lock screen (main screen): from the main screen's row.
             c.mode = loaded.mode; c.fixedPicture = loaded.fixedPicture; c.folders = Copy(loaded.folders);
-            c.ratio = loaded.ratio; c.tolerance = loaded.tolerance;
+            c.ratio = loaded.ratio; c.tolerance = loaded.tolerance; c.lockOn = loaded.lockOn;
             foreach (DataGridViewRow r in screens.Rows)
             {
                 RowInfo info = Info(r);
@@ -482,7 +497,9 @@ class MainForm : Form
                     folders = Copy(info.Desk),
                     lockMode = info.Main ? info.OwnLockMode : LockModeOf(Val(r, ColLock)),
                     lockFixed = info.Main ? info.OwnLockFixed : info.LockPic ?? "",
-                    lockFolders = info.Main ? Copy(info.OwnLock) : Copy(info.Lock)
+                    lockFolders = info.Main ? Copy(info.OwnLock) : Copy(info.Lock),
+                    deskOn = On(r, ColDeskOn),
+                    lockOn = info.Main ? info.OwnLockOn : On(r, ColLockOn)
                 };
                 sc.lockShow = sc.lockMode != "off";
                 c.screens.Add(sc);
@@ -492,6 +509,7 @@ class MainForm : Form
                     c.mode = l == Fixed ? "fixed" : l == Rotate && info.Lock.Count > 0 ? "rotate" : "default";
                     c.fixedPicture = info.LockPic ?? "";
                     c.folders = Copy(info.Lock);
+                    c.lockOn = On(r, ColLockOn);
                     // The lock screen uses the main screen's aspect ratio; Auto = the screen's own shape.
                     c.ratio = ratio == "auto" ? info.W + ":" + info.H : ratio;
                     c.tolerance = t;

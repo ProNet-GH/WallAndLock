@@ -125,9 +125,7 @@ static partial class Online
     public static bool TopUp(Config c)
     {
         List<string> used = Used(c);
-        var keep = new List<string>(used);
-        if (c.offOnline != null) keep.AddRange(c.offOnline);   // switched off: pictures kept for when it is on again
-        CleanUp(keep);
+        CleanUp(used);
         if (used.Count == 0 || Metered()) return false;
         bool wide = false, tall = false, first = false;
         foreach (Desktop.Mon m in Desktop.ListScreens()) if (m.W >= m.H) wide = true; else tall = true;
