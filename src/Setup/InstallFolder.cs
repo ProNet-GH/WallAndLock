@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 
@@ -51,7 +52,7 @@ static class InstallFolder
         for (string p = dir; p != null; p = Path.GetDirectoryName(p))
         {
             if (!Directory.Exists(p)) continue;
-            if (!Safe(p))
+            if (!Safe(p, Same(p, current)))
             {
                 why = p + " can be changed by programs without administrator rights. WallAndLock's lock screen part runs with full " +
                       "rights, so it can't be installed there. Choose Program Files, or a new folder such as " + dir.Substring(0, 3) + "Programs.";
@@ -71,15 +72,39 @@ static class InstallFolder
         var missing = new List<string>();
         for (string p = dir; p != null && !Directory.Exists(p); p = Path.GetDirectoryName(p)) missing.Add(p);
         missing.Reverse();
+        const string meanwhile = " was made by another program meanwhile. Run Setup again.";
+        if (missing.Count == 0)
+        {
+            // Only the folder WallAndLock is in now may already be there: it is locked again.
+            if (!Same(dir, current) || !Safe(dir, true)) throw new InvalidOperationException(dir + meanwhile);   // checked before it is touched
+            Directory.SetAccessControl(dir, Locked());
+            if (!Safe(dir, true)) throw new InvalidOperationException(dir + meanwhile);
+            return;
+        }
+        // Each folder is made locked in one step, and making it fails if it is already there.
+        byte[] sd = Locked().GetSecurityDescriptorBinaryForm();
         foreach (string p in missing)
         {
-            if (Directory.Exists(p)) throw new InvalidOperationException(p + " was made by another program meanwhile. Run Setup again.");
-            Directory.CreateDirectory(p, Locked());
-            // If another program made it a moment earlier, it is not owned by the administrators (or is a link): stop.
-            if (!Safe(p)) throw new InvalidOperationException(p + " was made by another program meanwhile. Run Setup again.");
+            GCHandle pin = GCHandle.Alloc(sd, GCHandleType.Pinned);
+            try
+            {
+                var sa = new SECURITY_ATTRIBUTES { nLength = Marshal.SizeOf(typeof(SECURITY_ATTRIBUTES)), lpSecurityDescriptor = pin.AddrOfPinnedObject() };
+                if (!CreateDirectory(p, ref sa))
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    if (err == 183) throw new InvalidOperationException(p + meanwhile);   // already exists
+                    throw new IOException("Could not make " + p + " (error " + err + ").");
+                }
+            }
+            finally { pin.Free(); }
+            if (!Safe(p, Same(p, dir))) throw new InvalidOperationException(p + meanwhile);
         }
-        if (missing.Count == 0) Directory.SetAccessControl(dir, Locked());   // the current install folder: locked again
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct SECURITY_ATTRIBUTES { public int nLength; public IntPtr lpSecurityDescriptor; public int bInheritHandle; }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateDirectory(string path, ref SECURITY_ATTRIBUTES sa);
 
     // Owner: administrators. Administrators and the system may do everything, everybody else may only read and start
     // programs. Nothing is taken over from the folder above.
@@ -98,7 +123,10 @@ static class InstallFolder
 
     // True when only administrators, the system and Windows' installer may rename, delete or change this folder, or
     // delete what is in it.
-    static bool Safe(string dir)
+    static bool Safe(string dir) { return Safe(dir, false); }
+
+    // installFolder: the install folder itself, where nobody else may even add files.
+    static bool Safe(string dir, bool installFolder)
     {
         try
         {
@@ -108,6 +136,8 @@ static class InstallFolder
             if (!Trusted(sec.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier)) return false;
             FileSystemRights bad = FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership | FileSystemRights.DeleteSubdirectoriesAndFiles;
             if (Path.GetDirectoryName(dir) != null) bad |= FileSystemRights.Delete;   // a drive itself can't be deleted
+            if (installFolder) bad |= FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.WriteAttributes |
+                                      FileSystemRights.WriteExtendedAttributes;
             foreach (FileSystemAccessRule r in sec.GetAccessRules(true, true, typeof(SecurityIdentifier)))
             {
                 if (r.AccessControlType != AccessControlType.Allow) continue;
