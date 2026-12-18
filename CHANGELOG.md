@@ -2,6 +2,11 @@
 
 Newest first. Versions are numbered major.minor.patch: big changes, new features, fixes.
 
+## 2.5.1 – 2026-12-18
+
+### Fixed
+- After **Close WallAndLock**, opening WallAndLock starts it again. Save & Apply is only needed when you change something
+
 ## 2.5.0 – 2026-12-18
 
 ### Added

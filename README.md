@@ -57,7 +57,7 @@ WallAndLock puts your own pictures and videos on **all** of them, locked or not,
 **Icon by the clock**
 - Next picture, pause, and a 5-second preview of the lock screen without locking the PC
 - See who made an online picture, open its web page, or never show it again
-- Hide the icon, or close WallAndLock until you sign in again
+- Hide the icon, or close WallAndLock until you sign in again or open it
 
 **Videos on the lock screen**
 - Pictures and videos from the same folders; you choose how often a video plays (0 to 100 %)

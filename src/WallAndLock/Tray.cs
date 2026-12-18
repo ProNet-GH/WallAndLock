@@ -100,7 +100,7 @@ static class Tray
         });
         Add(m.Items, "Close WallAndLock", delegate
         {
-            if (!Sure("Pictures stop changing until you sign in to Windows again (or click Save & Apply in WallAndLock).\n\nClose WallAndLock?")) return;
+            if (!Sure("Pictures stop changing until you sign in to Windows again or open WallAndLock.\n\nClose WallAndLock?")) return;
             if (icon != null) icon.Visible = false;
             Application.Exit();   // ends the background part normally, so its task does not start it again until the next sign-in
         });

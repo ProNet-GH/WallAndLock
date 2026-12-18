@@ -241,6 +241,27 @@ class MainForm : Form
         MinimumSize = Size;
 
         LoadConfig();
+        StartBackground();
+    }
+
+    // Opening the window starts the background part again when it is not running (after "Close WallAndLock" in the
+    // icon's menu, or a crash), so Save & Apply is only needed for changes. Only the installed copy does this.
+    static void StartBackground()
+    {
+        var t = new Thread(delegate()
+        {
+            try
+            {
+                if (!File.Exists(Program.Cfg) || Guard.Running()) return;
+                if (!string.Equals(Path.GetFullPath(Application.ExecutablePath), Path.GetFullPath(LockView.InstalledExe), StringComparison.OrdinalIgnoreCase)) return;
+                if (!BackgroundTask.Needed(Config.Load(Program.Cfg))) return;
+                string output;
+                Program.RunWindows("schtasks.exe", "/Run /TN " + BackgroundTask.TaskName, out output);
+            }
+            catch { }
+        });
+        t.IsBackground = true;
+        t.Start();
     }
 
     Label AddLabel(string text, int x, int y, int w)
