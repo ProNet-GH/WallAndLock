@@ -41,7 +41,7 @@ WallAndLock puts your own pictures and videos on **all** of them, locked or not,
 
 **Pictures**
 - A new picture every few minutes, and each time you unlock if you like
-- Own folders for each screen, for the desktop and for the lock screen, with or without subfolders
+- Own folders for each screen, for the desktop and for the lock screen, with or without subfolders. Switch a folder off for a while with its **On** tick, without removing it
 - Or one fixed picture, or the same picture on all screens
 - Shape filter per screen (16:9, 21:9, 9:16 …), so wide pictures go to wide screens
 - Fill the screen, or show the whole picture with black bars

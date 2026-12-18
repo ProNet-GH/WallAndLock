@@ -256,7 +256,13 @@ class MainForm : Form
     // Text of a pictures button: the folders or the picture of the choice next to it.
     static string PicsText(string mode, List<FolderCfg> folders, string pic)
     {
-        if (mode == Rotate) return folders.Count == 0 ? "Choose folders…" : (folders.Exists(f => Online.Is(f.path)) ? (folders.Count == 1 ? "1 online source" : folders.Count + " sources") : folders.Count == 1 ? "1 folder" : folders.Count + " folders");
+        if (mode == Rotate)
+        {
+            if (folders.Count == 0) return "Choose folders…";
+            string t = folders.Exists(f => Online.Is(f.path)) ? (folders.Count == 1 ? "1 online source" : folders.Count + " sources") : folders.Count == 1 ? "1 folder" : folders.Count + " folders";
+            int off = folders.FindAll(f => !f.on).Count;
+            return off == 0 ? t : off == folders.Count ? t + " (all off)" : t + " (" + off + " off)";
+        }
         if (mode == Fixed) return File.Exists(pic ?? "") ? Path.GetFileName(pic) : "Choose picture…";
         return "—";
     }
@@ -266,7 +272,7 @@ class MainForm : Form
         if (mode == Rotate)
         {
             var l = new List<string>();
-            foreach (FolderCfg f in folders) l.Add(Online.Label(f.path));
+            foreach (FolderCfg f in folders) l.Add(Online.Label(f.path) + (f.on ? "" : "   (off)"));
             return l.Count == 0 ? "Click to choose the folders" : string.Join("\n", l.ToArray());
         }
         if (mode == Fixed) return File.Exists(pic ?? "") ? pic : "Click to choose the picture";
@@ -329,7 +335,7 @@ class MainForm : Form
     static List<FolderCfg> Copy(List<FolderCfg> l)
     {
         var c = new List<FolderCfg>();
-        if (l != null) foreach (FolderCfg f in l) if (f != null && !string.IsNullOrEmpty(f.path)) c.Add(new FolderCfg { path = f.path, subfolders = f.subfolders });
+        if (l != null) foreach (FolderCfg f in l) if (f != null && !string.IsNullOrEmpty(f.path)) c.Add(new FolderCfg { path = f.path, subfolders = f.subfolders, on = f.on });
         return c;
     }
 
@@ -341,7 +347,7 @@ class MainForm : Form
         try
         {
             bool exists = File.Exists(Program.Cfg);
-            Config c = Config.Load(Program.Cfg);
+            Config c = Config.LoadAll(Program.Cfg);   // switched-off folders too, so saving keeps them
             loaded = c;
             if (!File.Exists(LockView.InstalledExe))
             {

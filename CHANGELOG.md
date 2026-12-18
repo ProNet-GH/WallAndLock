@@ -2,11 +2,12 @@
 
 Newest first. Versions are numbered major.minor.patch: big changes, new features, fixes.
 
-## 2.2.2 – 2026-12-18
+## 2.3.0 – 2026-12-18
 
 First public version. The program was called *Wallflow* before; Setup replaces it and keeps the settings.
 
 ### Added
+- An **On** tick for each folder and online source: untick it to stop using it for now, without removing it
 - Online pictures for desktop and lock screen: NASA, Wikimedia Commons, The Met museum, or your own link. Off until added
 - Icon by the clock: next picture, pause, preview, who made a picture, never show it again
 - Preview of the lock screen for 5 seconds, without locking the PC
@@ -30,7 +31,7 @@ First public version. The program was called *Wallflow* before; Setup replaces i
 - The lock screen task is prepared in a folder only administrators can change
 - Windows' own tools are always started from the Windows folder
 
-## Before 2.2.2 (not published)
+## Before 2.3.0 (not published)
 
 - 1.11 – clock cover stays until a key or click, videos kept ready, no waiting on Save & Apply
 - 1.10 – VLC as video player, add-ons in Setup, sound slider on the lock screen, update/repair/remove in Setup

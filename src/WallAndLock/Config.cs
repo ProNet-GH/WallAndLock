@@ -7,7 +7,8 @@ using System.Text;
 using System.Web.Script.Serialization;
 
 // One folder in a picture source list, or an online source ("online:..." as path, see Online.cs).
-class FolderCfg { public string path = ""; public bool subfolders = true; }
+// on = false: kept in the list but not used (the "On" tick in the folder window); missing in older files = on.
+class FolderCfg { public string path = ""; public bool subfolders = true; public bool on = true; }
 
 // One screen's settings: its desktop background and what it shows while the PC is locked.
 // The main screen's lock screen is Windows' own; it is kept in Config (mode, fixedPicture, folders).
@@ -58,10 +59,17 @@ class Config
     public List<FolderCfg> folders = new List<FolderCfg>();
     public List<ScreenCfg> screens = new List<ScreenCfg>();
 
+    // What the background parts use: folders and online sources that are switched off are left out.
     public static Config Load(string path) { return TryLoad(path) ?? new Config(); }
+    public static Config TryLoad(string path) { return TryLoad(path, false); }
+    // The settings window: everything, switched-off folders included, so they are kept when saving.
+    public static Config LoadAll(string path) { return TryLoad(path, true) ?? new Config(); }
+
+    // Online sources that are switched off; their downloaded pictures are kept (see Online.CleanUp).
+    [ScriptIgnore] public List<string> offOnline = new List<string>();
 
     // Returns null when the file is missing or can't be read as settings (e.g. a typo while hand-editing).
-    public static Config TryLoad(string path)
+    static Config TryLoad(string path, bool all)
     {
         try
         {
@@ -78,6 +86,7 @@ class Config
                     c.folders.RemoveAll(delegate(FolderCfg f) { return f == null; });
                     c.screens.RemoveAll(delegate(ScreenCfg s) { return s == null; });
                     c.Migrate();
+                    if (!all) c.DropOff();
                     return c;
                 }
             }
@@ -131,7 +140,7 @@ class Config
             foreach (ScreenCfg s in screens)
             {
                 if (s.mode == "rotate" && s.folders.Count == 0)
-                    foreach (FolderCfg f in folders) s.folders.Add(new FolderCfg { path = f.path, subfolders = f.subfolders });
+                    foreach (FolderCfg f in folders) s.folders.Add(new FolderCfg { path = f.path, subfolders = f.subfolders, on = f.on });
                 if (lockview) s.lockShow = true;
             }
         }
@@ -142,6 +151,19 @@ class Config
             if (string.IsNullOrEmpty(s.lockMode)) s.lockMode = s.lockShow ? (s.lockFolders.Count > 0 ? "rotate" : "main") : "off";
         }
         if (settingsVersion < 3) settingsVersion = 3;
+    }
+
+    void DropOff()
+    {
+        offOnline = new List<string>();
+        Predicate<FolderCfg> off = delegate(FolderCfg f)
+        {
+            if (f.on) return false;
+            if (Online.Is(f.path) && !offOnline.Contains(f.path)) offOnline.Add(f.path);
+            return true;
+        };
+        folders.RemoveAll(off);
+        foreach (ScreenCfg s in screens) { s.folders.RemoveAll(off); s.lockFolders.RemoveAll(off); }
     }
 
     public bool IsEmpty() { return folders.Count == 0 && string.IsNullOrEmpty(fixedPicture) && screens.TrueForAll(delegate(ScreenCfg s) { return s.mode == "leave"; }); }

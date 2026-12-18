@@ -155,12 +155,14 @@ try {
     # settings.json "folders": [ { "path": "C:\\...", "subfolders": true } ]
     $entries = @()
     foreach ($f in @($cfg.folders)) {
+        if ($f -and $f.on -eq $false) { continue }   # switched off in the folder window
         if ($f -and "$($f.path)".Trim()) {
             $p = "$($f.path)".Trim()
             if ($p -like 'online:*') { $p = Get-OnlineDir $p }
             $entries += [pscustomobject]@{ Recurse = [bool]$f.subfolders; Path = $p }
         }
     }
+    if ($entries.Count -eq 0) { Log "All lock screen folders are switched off: the lock screen picture is left as it is."; return }
     $exts  = @('.jpg', '.jpeg', '.png', '.bmp') + @($convertExts | Where-Object { Test-WicCanOpen $_ })
     $vexts = '.mp4', '.m4v', '.mov', '.wmv', '.avi', '.mkv', '.mpg', '.mpeg', '.3gp', '.3g2', '.ts', '.mts', '.m2ts', '.vob', '.asf'
     $files = @(); $videoCount = 0
