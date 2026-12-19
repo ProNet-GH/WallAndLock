@@ -1,7 +1,14 @@
-name: Idea
-description: Suggest something new or better
+name: Ask for something new
+description: A new feature, a new option, or a change to a setting
 labels: [enhancement]
 body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of wish is it?
+      options: [A new feature, A new option, Change a setting, Something else]
+    validations:
+      required: true
   - type: textarea
     id: idea
     attributes:
@@ -9,3 +16,8 @@ body:
       description: And what would it help you with?
     validations:
       required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it today? (if you want)
+      description: For example a workaround, or another program you use for it.

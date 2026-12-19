@@ -1,8 +1,8 @@
 # Contributing
 
-Bug reports, ideas and changes are welcome.
+Problem reports, wishes (a new feature, option or setting) and changes are welcome.
 
-## Report a bug or an idea
+## Report a problem or ask for something new
 
 Use the [issue forms](https://github.com/ProNet-GH/WallAndLock/issues/new/choose). **Logs hold the names of your files and
 folders.** Remove anything private before you post them; issues are public. Security problems: see [SECURITY.md](SECURITY.md).

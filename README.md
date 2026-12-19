@@ -254,6 +254,10 @@ others it is not clear that the pictures may be used.
 
 **How do I remove it?** Settings → Apps → Installed apps → WallAndLock. Your own pictures and videos are not touched.
 
+**Something does not work, or you miss a feature, an option or a setting?** Use the
+[forms](https://github.com/ProNet-GH/WallAndLock/issues/new/choose): *Report a problem* or *Ask for something new*.
+Issues are public, so leave out private names.
+
 ## License
 
 [GPL-3.0](LICENSE). You may use, change and share it; shared changes must stay open source too.

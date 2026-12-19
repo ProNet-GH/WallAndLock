@@ -1,4 +1,4 @@
-name: Something does not work
+name: Report a problem
 description: Report a problem with WallAndLock
 labels: [bug]
 body:
