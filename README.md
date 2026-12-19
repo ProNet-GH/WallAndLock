@@ -1,6 +1,6 @@
 <h1 align="center">WallAndLock</h1>
 
-<p align="center"><b>Changing pictures and videos for your Windows lock screen and desktop, on every screen.</b></p>
+<p align="center"><b>Your own pictures and videos on the Windows lock screen and desktop, on every screen.<br>From folders on your PC, OneDrive, or free online collections.</b></p>
 
 <p align="center">
   <a href="https://github.com/ProNet-GH/WallAndLock/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ProNet-GH/WallAndLock"></a>
@@ -66,9 +66,11 @@ WallAndLock puts your own pictures and videos on **all** of them, locked or not,
 - Pauses on battery, so a laptop lasts longer
 - Plays with [VLC](https://www.videolan.org/) when it is installed, otherwise with Windows' own player
 
-**Made for OneDrive, works with any folder**
-- Only the picture or video that is shown next gets downloaded
-- Files that were online-only go back to online-only, so your disk does not fill up
+**Your own pictures and videos: from this PC, a USB drive or OneDrive**
+- Pick any folder: on this PC, on an external drive, or in OneDrive. Mix them as you like, per screen
+- Folders on your PC are used as they are: nothing is downloaded or removed
+- OneDrive folders: only the picture or video shown next is downloaded, then it goes back to online-only, so your disk does not fill up
+- WallAndLock sees by itself which kind of folder it is; there is nothing to set
 
 ## The settings window
 
