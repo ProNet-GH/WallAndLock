@@ -1,0 +1,16 @@
+# Built programs are published under Releases, not in the code
+dist/
+*.exe
+*.zip
+
+# Settings and logs of one PC
+settings.json
+*.log
+.claude/
+
+# Editors
+.vs/
+.vscode/
+*.user
+bin/
+obj/
